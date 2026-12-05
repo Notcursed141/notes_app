@@ -37,5 +37,14 @@ void main() {
       expect(cubit.state.notes.length, 1);
       expect(cubit.state.notes.single.text, 'Первая');
     });
+
+    test('marks and unmarks important', () {
+      cubit.addNote('Важная');
+      final id = cubit.state.notes.single.id;
+      cubit.setImportant(id, true);
+      expect(cubit.state.notes.single.isImportant, true);
+      cubit.setImportant(id, false);
+      expect(cubit.state.notes.single.isImportant, false);
+    });
   });
 }

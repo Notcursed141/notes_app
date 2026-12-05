@@ -25,6 +25,22 @@ class _NotesScreenState extends State<NotesScreen> {
     _controller.clear();
   }
 
+  void _view(Note note) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Заметка'),
+        content: Text(note.text),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Закрыть'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _edit(Note note) async {
     final controller = TextEditingController(text: note.text);
     final result = await showDialog<String>(
@@ -34,6 +50,7 @@ class _NotesScreenState extends State<NotesScreen> {
         content: TextField(
           controller: controller,
           autofocus: true,
+          maxLines: null,
           decoration: const InputDecoration(hintText: 'Текст заметки'),
         ),
         actions: [
@@ -48,7 +65,6 @@ class _NotesScreenState extends State<NotesScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (result != null && mounted) {
       context.read<NotesCubit>().updateNote(note.id, result);
     }
@@ -88,22 +104,49 @@ class _NotesScreenState extends State<NotesScreen> {
                     itemCount: state.notes.length,
                     itemBuilder: (context, index) {
                       final note = state.notes[index];
-                      return Card(
-                        child: ListTile(
-                          title: Text(note.text),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit),
-                                onPressed: () => _edit(note),
+                      return Dismissible(
+                        key: ValueKey(note.id),
+                        background: Container(
+                          color: Colors.green,
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.only(left: 16),
+                          child: const Icon(Icons.star_border, color: Colors.white),
+                        ),
+                        secondaryBackground: Container(
+                          color: Colors.red,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 16),
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.startToEnd) {
+                            context.read<NotesCubit>().setImportant(note.id, false);
+                            return false;
+                          }
+                          return true;
+                        },
+                        onDismissed: (_) {
+                          context.read<NotesCubit>().deleteNote(note.id);
+                        },
+                        child: Card(
+                          color: note.isImportant ? Colors.amber.shade100 : null,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _view(note),
+                            onDoubleTap: () => context
+                                .read<NotesCubit>()
+                                .setImportant(note.id, true),
+                            onLongPress: () => _edit(note),
+                            child: ListTile(
+                              title: Text(
+                                note.text,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.delete),
-                                onPressed: () =>
-                                    context.read<NotesCubit>().deleteNote(note.id),
-                              ),
-                            ],
+                              trailing: note.isImportant
+                                  ? const Icon(Icons.star, color: Colors.orange)
+                                  : null,
+                            ),
                           ),
                         ),
                       );

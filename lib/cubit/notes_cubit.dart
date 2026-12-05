@@ -28,4 +28,13 @@ class NotesCubit extends Cubit<NotesState> {
   void deleteNote(String id) {
     emit(NotesState(notes: state.notes.where((n) => n.id != id).toList()));
   }
+
+  void setImportant(String id, bool value) {
+    emit(NotesState(
+      notes: [
+        for (final n in state.notes)
+          if (n.id == id) n.copyWith(isImportant: value) else n,
+      ],
+    ));
+  }
 }
